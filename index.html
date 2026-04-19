@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StableToken (STBT)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Syne', sans-serif; background: #0a0a0a; color: #f0f0f0; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 640px; margin: 0 auto; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2.5rem; }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { width: 40px; height: 40px; border-radius: 50%; background: #1D9E75; display: flex; align-items: center; justify-content: center; font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; color: #E1F5EE; }
+    .logo-name { font-size: 20px; font-weight: 700; color: #f0f0f0; }
+    .logo-ticker { font-size: 12px; color: #888; font-family: 'Space Mono', monospace; margin-top: 2px; }
+    .badge { display: inline-block; font-size: 10px; font-family: 'Space Mono', monospace; padding: 3px 8px; border-radius: 99px; background: #0F6E56; color: #E1F5EE; margin-left: 8px; }
+    .connect-btn { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 500; padding: 9px 18px; border-radius: 8px; border: 1px solid #333; background: #111; color: #f0f0f0; cursor: pointer; transition: all 0.2s; }
+    .connect-btn:hover { border-color: #1D9E75; color: #1D9E75; }
+    .connect-btn.connected { border-color: #1D9E75; color: #1D9E75; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+    .stat { background: #111; border-radius: 10px; padding: 1rem; border: 1px solid #222; }
+    .stat-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; font-family: 'Space Mono', monospace; }
+    .stat-value { font-size: 18px; font-weight: 700; color: #f0f0f0; font-family: 'Space Mono', monospace; }
+    .stat-value.green { color: #1D9E75; }
+    .card { background: #111; border: 1px solid #222; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+    .card.admin { border-color: #1D9E75; }
+    .card-title { font-size: 12px; font-weight: 500; color: #666; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Space Mono', monospace; }
+    .card-title.admin { color: #1D9E75; }
+    .label { font-size: 12px; color: #888; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    input { flex: 1; font-family: 'Space Mono', monospace; font-size: 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: #f0f0f0; outline: none; transition: border 0.2s; }
+    input:focus { border-color: #1D9E75; }
+    .btn { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 500; padding: 10px 18px; border-radius: 8px; border: none; background: #1D9E75; color: #E1F5EE; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+    .btn:hover { background: #0F6E56; }
+    .btn:active { transform: scale(0.98); }
+    .btn.danger { background: #7a1f1f; color: #fcc; }
+    .btn.danger:hover { background: #5a1515; }
+    .result { margin-top: 1rem; padding: 14px; background: #0a0a0a; border-radius: 8px; border: 1px solid #222; display: none; }
+    .result.show { display: block; }
+    .result-label { font-size: 11px; color: #666; margin-bottom: 6px; font-family: 'Space Mono', monospace; }
+    .result-value { font-size: 24px; font-weight: 700; color: #1D9E75; font-family: 'Space Mono', monospace; }
+    .sub-address { font-family: 'Space Mono', monospace; font-size: 10px; color: #555; word-break: break-all; margin-top: 6px; }
+    .divider { height: 1px; background: #222; margin: 1rem 0; }
+    .msg { font-size: 12px; margin-top: 8px; display: none; padding: 10px 12px; border-radius: 8px; font-family: 'Space Mono', monospace; }
+    .msg.show { display: block; }
+    .msg.error { background: #1a0a0a; color: #f08080; border: 1px solid #3a1515; }
+    .msg.success { background: #0a1a12; color: #1D9E75; border: 1px solid #0F6E56; }
+    .contract-box { font-family: 'Space Mono', monospace; font-size: 11px; color: #555; word-break: break-all; padding: 10px; background: #0a0a0a; border-radius: 8px; border: 1px solid #1a1a1a; }
+    .instructions { font-size: 12px; color: #555; margin-top: 10px; line-height: 1.6; }
+    .admin-section { display: none; }
+    .admin-section.show { display: block; }
+    .footer { text-align: center; font-size: 11px; color: #444; font-family: 'Space Mono', monospace; margin-top: 2rem; }
+    a { color: #1D9E75; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon">STBT</div>
+        <div>
+          <div class="logo-name">StableToken <span class="badge">Sepolia</span></div>
+          <div class="logo-ticker">STBT · Fiat-backed stablecoin</div>
+        </div>
+      </div>
+      <button class="connect-btn" id="connectBtn" onclick="connectWallet()">Connect wallet</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Peg target</div>
+        <div class="stat-value green">$1.00</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Total supply</div>
+        <div class="stat-value" id="totalSupply" style="font-size:13px; padding-top:4px;">Loading...</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Network</div>
+        <div class="stat-value" style="font-size:13px; padding-top:4px;">Eth Sepolia</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Contract info</div>
+      <div class="label">STBT contract address</div>
+      <div class="contract-box">0x02C0e72E90eEcd01Ec6cEE01eF664CC58dA4016F</div>
+      <div class="instructions">
+        View on <a href="https://sepolia.etherscan.io/address/0x02C0e72E90eEcd01Ec6cEE01eF664CC58dA4016F" target="_blank">Sepolia Etherscan</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Check STBT balance</div>
+      <div class="label">Enter any wallet address</div>
+      <div class="input-row">
+        <input id="addressInput" placeholder="0x... wallet address" />
+        <button class="btn" onclick="checkBalance()">Check</button>
+      </div>
+      <div class="msg error" id="errorMsg">Please enter a valid wallet address starting with 0x</div>
+      <div class="result" id="balanceResult">
+        <div class="result-label">STBT balance</div>
+        <div class="result-value" id="balanceValue">—</div>
+        <div class="sub-address" id="checkedAddress"></div>
+      </div>
+      <p class="instructions">Connect your wallet above to auto-fill your address, or enter any address manually.</p>
+    </div>
+
+    <div class="admin-section" id="adminSection">
+      <div class="card admin">
+        <div class="card-title admin">Admin panel · Owner only</div>
+        <div class="label">Mint new tokens</div>
+        <div class="input-row">
+          <input id="mintAddress" placeholder="0x... recipient address" />
+          <input id="mintAmount" placeholder="Amount e.g. 1000" style="max-width:140px;" />
+          <button class="btn" onclick="mintTokens()">Mint</button>
+        </div>
+        <div class="msg" id="mintMsg"></div>
+        <div class="divider"></div>
+        <div class="label">Burn tokens</div>
+        <div class="input-row">
+          <input id="burnAddress" placeholder="0x... address to burn from" />
+          <input id="burnAmount" placeholder="Amount e.g. 1000" style="max-width:140px;" />
+          <button class="btn danger" onclick="burnTokens()">Burn</button>
+        </div>
+        <div class="msg" id="burnMsg"></div>
+      </div>
+    </div>
+
+    <div class="footer">built with vibe coding · powered by ethereum</div>
+
+  </div>
+
+  <script>
+    const CONTRACT_ADDRESS = '0x02C0e72E90eEcd01Ec6cEE01eF664CC58dA4016F';
+    const OWNER_ADDRESS = '0x62fE1840D314F9A93054264bB642f1684fcb56e7';
+    const RPC_URLS = [
+      'https://rpc2.sepolia.org',
+      'https://ethereum-sepolia-rpc.publicnode.com',
+      'https://sepolia.gateway.tenderly.co'
+    ];
+    const ABI = [
+      "function balanceOf(address owner) view returns (uint256)",
+      "function decimals() view returns (uint8)",
+      "function totalSupply() view returns (uint256)",
+      "function owner() view returns (address)",
+      "function mint(address to, uint256 amount) external",
+      "function burn(address from, uint256 amount) external"
+    ];
+
+    let provider = null;
+    let signer = null;
+    let connectedAddress = null;
+
+    async function getReadProvider() {
+      for (const url of RPC_URLS) {
+        try {
+          const p = new ethers.providers.JsonRpcProvider(url);
+          await p.getBlockNumber();
+          return p;
+        } catch(e) {}
+      }
+      return null;
+    }
+
+    async function loadTotalSupply() {
+      try {
+        const p = await getReadProvider();
+        if (!p) { document.getElementById('totalSupply').textContent = 'Unavailable'; return; }
+        const c = new ethers.Contract(CONTRACT_ADDRESS, ABI, p);
+        const [supply, decimals] = await Promise.all([c.totalSupply(), c.decimals()]);
+        const formatted = parseFloat(ethers.utils.formatUnits(supply, decimals)).toLocaleString('en-US', {maximumFractionDigits: 0});
+        document.getElementById('totalSupply').textContent = formatted + ' STBT';
+      } catch(e) {
+        document.getElementById('totalSupply').textContent = 'Unavailable';
+      }
+    }
+
+    async function connectWallet() {
+      const btn = document.getElementById('connectBtn');
+      if (!window.ethereum) { alert('Please install MetaMask to connect your wallet!'); return; }
+      try {
+        btn.textContent = 'Connecting...';
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = provider.getSigner();
+        connectedAddress = await signer.getAddress();
+        const short = connectedAddress.slice(0,6) + '...' + connectedAddress.slice(-4);
+        btn.textContent = short;
+        btn.classList.add('connected');
+        document.getElementById('addressInput').value = connectedAddress;
+        if (connectedAddress.toLowerCase() === OWNER_ADDRESS.toLowerCase()) {
+          document.getElementById('adminSection').classList.add('show');
+        }
+        checkBalance();
+      } catch(e) {
+        btn.textContent = 'Connect wallet';
+        console.error(e);
+      }
+    }
+
+    async function checkBalance() {
+      const address = document.getElementById('addressInput').value.trim();
+      const errorEl = document.getElementById('errorMsg');
+      const resultEl = document.getElementById('balanceResult');
+      const balanceEl = document.getElementById('balanceValue');
+      const checkedEl = document.getElementById('checkedAddress');
+      errorEl.classList.remove('show');
+      resultEl.classList.remove('show');
+      if (!ethers.utils.isAddress(address)) { errorEl.classList.add('show'); return; }
+      balanceEl.textContent = 'Loading...';
+      resultEl.classList.add('show');
+      try {
+        const p = provider || await getReadProvider();
+        if (!p) throw new Error('No provider');
+        const c = new ethers.Contract(CONTRACT_ADDRESS, ABI, p);
+        const [balance, decimals] = await Promise.all([c.balanceOf(address), c.decimals()]);
+        const formatted = parseFloat(ethers.utils.formatUnits(balance, decimals)).toLocaleString('en-US', {maximumFractionDigits: 2});
+        balanceEl.textContent = formatted + ' STBT';
+        checkedEl.textContent = address;
+      } catch(e) {
+        balanceEl.textContent = 'Could not load balance';
+      }
+    }
+
+    async function mintTokens() {
+      const to = document.getElementById('mintAddress').value.trim();
+      const amount = document.getElementById('mintAmount').value.trim();
+      const msgEl = document.getElementById('mintMsg');
+      msgEl.className = 'msg';
+      if (!ethers.utils.isAddress(to) || !amount || isNaN(amount)) {
+        msgEl.textContent = 'Please enter a valid address and amount';
+        msgEl.classList.add('show', 'error'); return;
+      }
+      try {
+        msgEl.textContent = 'Confirm in MetaMask...';
+        msgEl.classList.add('show', 'success');
+        const c = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+        const decimals = await c.decimals();
+        const tx = await c.mint(to, ethers.utils.parseUnits(amount, decimals));
+        msgEl.textContent = 'Waiting for confirmation...';
+        await tx.wait();
+        msgEl.textContent = 'Successfully minted ' + amount + ' STBT!';
+        loadTotalSupply();
+      } catch(e) {
+        msgEl.textContent = 'Error: ' + (e.reason || e.message || 'Transaction failed');
+        msgEl.classList.add('error');
+      }
+    }
+
+    async function burnTokens() {
+      const from = document.getElementById('burnAddress').value.trim();
+      const amount = document.getElementById('burnAmount').value.trim();
+      const msgEl = document.getElementById('burnMsg');
+      msgEl.className = 'msg';
+      if (!ethers.utils.isAddress(from) || !amount || isNaN(amount)) {
+        msgEl.textContent = 'Please enter a valid address and amount';
+        msgEl.classList.add('show', 'error'); return;
+      }
+      try {
+        msgEl.textContent = 'Confirm in MetaMask...';
+        msgEl.classList.add('show', 'success');
+        const c = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+        const decimals = await c.decimals();
+        const tx = await c.burn(from, ethers.utils.parseUnits(amount, decimals));
+        msgEl.textContent = 'Waiting for confirmation...';
+        await tx.wait();
+        msgEl.textContent = 'Successfully burned ' + amount + ' STBT!';
+        loadTotalSupply();
+      } catch(e) {
+        msgEl.textContent = 'Error: ' + (e.reason || e.message || 'Transaction failed');
+        msgEl.classList.add('error');
+      }
+    }
+
+    loadTotalSupply();
+  </script>
+</body>
+</html>
